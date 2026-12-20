@@ -1,0 +1,99 @@
+{
+  "name": "legato",
+  "version": "1.1.0",
+  "description": "Turn PDF scores into smooth scrolling videos",
+  "main": "main.js",
+  "author": "Legato",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "dependencies": {
+    "mediabunny": "^1.66.8",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "productName": "Legato",
+  "private": true,
+  "legato": {
+    "updateRepo": "lotainc0/legato"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lotainc0/legato.git"
+  },
+  "scripts": {
+    "start": "electron .",
+    "selftest": "LEGATO_SELFTEST=1 electron .",
+    "dist": "electron-builder --mac --universal"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "app.legato.scores",
+    "productName": "Legato",
+    "copyright": "Made for playing along",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "src/**/*",
+      "!src/selftest.js",
+      "node_modules/pdfjs-dist/build/pdf.mjs",
+      "node_modules/pdfjs-dist/build/pdf.worker.mjs",
+      "node_modules/pdfjs-dist/package.json",
+      "node_modules/mediabunny/dist/bundles/mediabunny.mjs",
+      "node_modules/mediabunny/package.json",
+      "build/icon.png",
+      "!**/node_modules/@napi-rs/**",
+      "node_modules/pdfjs-dist/cmaps/**/*",
+      "node_modules/pdfjs-dist/standard_fonts/**/*",
+      "node_modules/pdfjs-dist/wasm/**/*",
+      "node_modules/pdfjs-dist/iccs/**/*"
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.music",
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
+    },
+    "dmg": {
+      "title": "Legato",
+      "contents": [
+        {
+          "x": 150,
+          "y": 190
+        },
+        {
+          "x": 410,
+          "y": 190,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ],
+      "window": {
+        "width": 560,
+        "height": 380
+      }
+    },
+    "npmRebuild": false
+  }
+}

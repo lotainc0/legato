@@ -1,0 +1,20 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "instrument sans",
+        "createdAt": "2026-12-19T23:28:17.174Z",
+        "reason": "Claude's choice: pairs with Instrument Serif as one family; not user-confirmed"
+      },
+      {
+        "rule": "overused-font",
+        "value": "instrument serif",
+        "createdAt": "2026-12-19T23:28:17.191Z",
+        "reason": "same as Instrument Serif (lowercase match in index.html)"
+      }
+    ]
+  }
+}
