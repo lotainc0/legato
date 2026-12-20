@@ -150,12 +150,36 @@ export function findNotes(layout) {
     if (j - i >= minW) notes.push({ x: i * bin, w: (j - i) * bin });
     i = j;
   }
+  // Whole and half rests (and multi-bar rests) are flat blocks in the staff,
+  // about half a space tall. Beams are just as thick, but a beam always runs
+  // into the stems at its ends, while a rest has clear space on both sides.
+  const st = ink.staff;
+  if (st) {
+    const flank = Math.max(1, Math.round((0.3 * sp) / bin));
+    const isBlock = (b) => st[b] >= 4 && st[b] <= 9;
+    let b = 0;
+    while (b < st.length) {
+      if (!isBlock(b)) { b++; continue; }
+      let e = b;
+      while (e < st.length && isBlock(e)) e++;
+      const w = (e - b) * bin;
+      let clear = true;
+      // a beam ends in stems (tall ink); a rest has none right beside it
+      for (let k = 1; k <= flank && clear; k++) {
+        if ((st[b - k] ?? 0) >= 12 || (st[e - 1 + k] ?? 0) >= 12) clear = false;
+      }
+      if (clear && w >= 0.7 * sp && w <= 6 * sp) notes.push({ x: b * bin, w, rest: true });
+      b = e;
+    }
+    notes.sort((p, q) => p.x - q.x);
+  }
+
   // a hollow note shows up as its two sides; a chord or a note with an
   // accidental as several pieces: fold anything closer than ~1.4 spaces
   const merged = [];
   for (const nt of notes) {
     const prev = merged[merged.length - 1];
-    if (prev && nt.x - prev.x < 1.4 * sp) prev.w = nt.x + nt.w - prev.x;
+    if (prev && nt.x - prev.x < 1.4 * sp) { prev.w = Math.max(prev.w, nt.x + nt.w - prev.x); prev.rest = prev.rest || nt.rest; }
     else merged.push({ ...nt });
   }
   return merged;

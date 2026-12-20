@@ -1,7 +1,7 @@
 import { openPdf, analyzeScore, buildStripTiles, warpStrip } from './engine/score.js';
 import { defaultTiming } from './engine/timeline.js';
 import { planScroll } from './engine/plan.js';
-import { defaultLook, outputSize } from './engine/render.js';
+import { defaultLook, outputSize, drawFrame, scoreScale } from './engine/render.js';
 import { exportVideo } from './engine/export.js';
 const q = new URLSearchParams(location.search);
 // set with LEGATO_SELFTEST_PDF and LEGATO_SELFTEST_OUT (see package.json)
@@ -34,7 +34,25 @@ export async function run() {
     log.push('max barline position error at its downbeat (pt): ' + maxErr.toFixed(4));
     let prev = -Infinity, bad = 0; for (let t = 0; t < even.timeline.duration; t += 1 / 120) { const x = even.timeline.xAt(t); if (x < prev) bad++; prev = x; }
     log.push('nonmonotonic steps: ' + bad);
-    if (q.get('strip')) {
+    if (q.get('frames')) {
+      // frames with the playhead 40% into chosen bars (1-based), stacked
+      const bars = q.get('frames').split(',');
+      const W = 1080, H = 1920, look = defaultLook();
+      const st = warpStrip(await buildStripTiles(pdf, L, scoreScale(L, look, W, H)), even.warp);
+      const one = document.createElement('canvas'); one.width = W; one.height = H;
+      const sheet = document.createElement('canvas'); sheet.width = 540; sheet.height = bars.length * 170;
+      const sx = sheet.getContext('2d');
+      bars.forEach((b, i) => {
+        const [bn, fr] = b.split(':');
+        const m = even.timeline.measures[Number(bn) - 1];
+        const t = m.t0 + Number(fr ?? 0.4) * (m.t1 - m.t0);
+        drawFrame(one.getContext('2d'), W, H, t, { layout: even.layoutW, strip: st, timeline: even.timeline, look, notes: even.notes });
+        sx.drawImage(one, 0, 640, W, 340, 0, i * 170, 540, 170);
+        sx.fillStyle = 'red'; sx.font = '20px sans-serif'; sx.fillText('bar ' + b, 6, i * 170 + 22);
+      });
+      const blob = await new Promise((res) => sheet.toBlob(res, 'image/png'));
+      await legato.selftest.writeFile(OUT + '/frames.png', await blob.arrayBuffer());
+    } else if (q.get('strip')) {
       const st = warpStrip(await buildStripTiles(pdf, L, 2), even.warp);
       const c = document.createElement('canvas'); c.width = 3000; c.height = Math.ceil(st.width / 3000) * (st.height + 16);
       const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);

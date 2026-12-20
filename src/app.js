@@ -5,7 +5,7 @@ import { drawFrame, defaultLook, THEMES, FORMATS, HIGHLIGHT_PRESETS, highlightHe
 import { exportVideo, ExportCancelled } from './engine/export.js';
 
 const api = window.legato;
-const LAYOUT_VERSION = 3;
+const LAYOUT_VERSION = 4;
 const PREVIEW_PX_PER_PT = 5;
 
 // ---------- small helpers ----------

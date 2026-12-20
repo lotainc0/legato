@@ -283,7 +283,9 @@ function columnProfiles(sys, m, w, h) {
   for (const t of sys.staves) for (const l of t.lines) for (let y = l.y0 - 1; y <= l.y1 + 1; y++) lineRows.add(y);
   const last = sys.staves[sys.staves.length - 1];
   const za = Math.max(0, Math.round(sys.staves[0].top - 3 * s)), zb = Math.min(h - 1, Math.round(last.bottom + 3 * s));
-  const full = new Float32Array(w), head = new Float32Array(w), outer = new Float32Array(w);
+  const full = new Float32Array(w), head = new Float32Array(w), outer = new Float32Array(w), inStaff = new Float32Array(w);
+  // rows inside the first staff: whole and half rests are short blocks here
+  const sa = Math.round(sys.staves[0].top - 0.2 * s), sb = Math.round(sys.staves[0].bottom + 0.2 * s);
   // text (tempo marks, dynamics, lyrics) lives away from the staff
   const oa = sys.staves[0].top - 1.2 * s, ob = last.bottom + 1.2 * s;
   const xa = Math.max(0, Math.round(sys.x0 - s)), xb = Math.min(w - 1, Math.round(sys.x1 + 1.5 * s));
@@ -299,8 +301,11 @@ function columnProfiles(sys, m, w, h) {
     for (let y = za; y <= zb; y++) { if (m[y * w + x]) { if (++run > best) best = run; } else run = 0; }
     full[x] = (n / s) * 10;
     head[x] = (best / s) * 10;
+    run = 0; best = 0;
+    for (let y = sa; y <= sb; y++) { if (m[y * w + x]) { if (++run > best) best = run; } else run = 0; }
+    inStaff[x] = (best / s) * 10;
   }
-  sys.inkFull = full; sys.headRun = head; sys.inkOuter = outer;
+  sys.inkFull = full; sys.headRun = head; sys.inkOuter = outer; sys.staffRun = inStaff;
 }
 
 // ---------- main analysis ----------
@@ -398,6 +403,7 @@ export async function analyzeScore(pdf, onProgress = () => {}) {
   const inkFull = new Array(Math.ceil(totalPt / BIN) + 2).fill(0);
   const inkHead = new Array(inkFull.length).fill(0);
   const inkOuter = new Array(inkFull.length).fill(0);
+  const inkStaff = new Array(inkFull.length).fill(0);
   let cursor = 0;
   all.forEach((sys, i) => {
     const last = i === all.length - 1;
@@ -424,13 +430,14 @@ export async function analyzeScore(pdf, onProgress = () => {}) {
       inkFull[b] = Math.max(inkFull[b], sys.inkFull[x] || 0);
       inkHead[b] = Math.max(inkHead[b], sys.headRun[x] || 0);
       inkOuter[b] = Math.max(inkOuter[b], sys.inkOuter[x] || 0);
+      inkStaff[b] = Math.max(inkStaff[b], sys.staffRun[x] || 0);
     }
     cursor += seg.sw;
   });
 
   const staffSpace = toPt(median(all.map((sy) => sy.space)));
   return {
-    version: 3,
+    version: 4,
     pages: pdf.numPages,
     systems: all.length,
     width: cursor,
@@ -443,7 +450,7 @@ export async function analyzeScore(pdf, onProgress = () => {}) {
     barlines: barlines.map((b) => b.x),
     tempoHint,
     headersTrimmed: segments.slice(1).every((s) => s.cut),
-    ink: { bin: BIN, full: inkFull.map((v) => Math.round(v)), head: inkHead.map((v) => Math.round(v)), outer: inkOuter.map((v) => Math.round(v)) },
+    ink: { bin: BIN, full: inkFull.map((v) => Math.round(v)), head: inkHead.map((v) => Math.round(v)), outer: inkOuter.map((v) => Math.round(v)), staff: inkStaff.map((v) => Math.round(v)) },
   };
 }
 

@@ -145,7 +145,7 @@ function createWindow() {
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('app://')) e.preventDefault(); });
-  win.loadURL(`app://legato/src/index.html${process.env.LEGATO_SELFTEST ? (process.env.LEGATO_TOUR ? '?tour=1' : `?selftest=1&pdf=${encodeURIComponent(process.env.LEGATO_SELFTEST_PDF || '')}&out=${encodeURIComponent(process.env.LEGATO_SELFTEST_OUT || os.tmpdir())}${process.env.LEGATO_STRIP ? '&strip=1' : ''}`) : ''}`);
+  win.loadURL(`app://legato/src/index.html${process.env.LEGATO_SELFTEST ? (process.env.LEGATO_TOUR ? '?tour=1' : `?selftest=1&pdf=${encodeURIComponent(process.env.LEGATO_SELFTEST_PDF || '')}&out=${encodeURIComponent(process.env.LEGATO_SELFTEST_OUT || os.tmpdir())}${process.env.LEGATO_STRIP ? '&strip=1' : ''}${process.env.LEGATO_FRAMES ? `&frames=${process.env.LEGATO_FRAMES}` : ''}`) : ''}`);
   if (process.env.LEGATO_TOUR) win.webContents.once('did-finish-load', () => runTour().catch((e) => { console.log('[tour-error]', e); app.exit(1); }));
 }
 

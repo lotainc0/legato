@@ -132,7 +132,7 @@ export function drawFrame(ctx, W, H, t, scene) {
   const hl = highlightHex(look);
   let win = null;
   if (note) {
-    const xa = note.x - 0.35 * sp, xb = note.x1 + 0.35 * sp;
+    const xa = note.gx - 0.3 * sp, xb = note.gx1 + 0.3 * sp;
     win = { xa, xb, da: offset + xa * g.k, dw: (xb - xa) * g.k };
     // a soft glow behind the note
     const top = g.bandY + (layout.staffTop - 1.2 * sp) * g.k, hgt = (layout.staffHeight + 2.4 * sp) * g.k;
@@ -157,14 +157,11 @@ export function drawFrame(ctx, W, H, t, scene) {
         strip.hl = document.createElement('canvas');
         strip.hl.width = Math.max(sb - sa, 64); strip.hl.height = strip.height;
       }
-      const hc = strip.hl.getContext('2d');
+      const hc = strip.hl.getContext('2d', { willReadFrequently: true });
       hc.globalCompositeOperation = 'source-over';
       hc.clearRect(0, 0, strip.hl.width, strip.hl.height);
       hc.drawImage(view, sa, 0, sb - sa, strip.height, 0, 0, sb - sa, strip.height);
-      hc.globalCompositeOperation = 'source-in';
-      hc.fillStyle = hl;
-      hc.fillRect(0, 0, sb - sa, strip.height);
-      hc.globalCompositeOperation = 'source-over';
+      tintAttached(hc, sb - sa, strip.height, layout, k, hl);
       const dx = offset + (s0 + sa) * scale, dw = (sb - sa) * scale;
       ctx.save();
       ctx.beginPath();
@@ -227,4 +224,48 @@ export function drawFrame(ctx, W, H, t, scene) {
     if (a > 0.001) { ctx.fillStyle = hexA(theme.bg, a); ctx.fillRect(0, 0, W, H); }
   }
   ctx.restore();
+}
+
+// Colours only the ink that belongs to the note: everything inside the staff
+// in the window, plus whatever is joined to it (stems, flags, ledger notes on
+// a stem). Text above or below, like a tempo mark, is not joined and stays as
+// it is. Staff lines are skipped so they don't join everything together.
+function tintAttached(hc, w, h, layout, k, color) {
+  const img = hc.getImageData(0, 0, w, h);
+  const d = img.data;
+  const sp = layout.staffSpace * k;
+  const top = layout.staffTop * k, bot = (layout.staffTop + layout.staffHeight) * k;
+  const isLine = new Uint8Array(h);
+  for (let i = 0; i < 5; i++) {
+    const y = top + i * sp;
+    for (let r = Math.floor(y - 0.12 * sp); r <= Math.ceil(y + 0.12 * sp); r++) if (r >= 0 && r < h) isLine[r] = 1;
+  }
+  const ink = (i) => d[i * 4 + 3] > 60;
+  const seen = new Uint8Array(w * h);
+  const stack = [];
+  const ya = Math.max(0, Math.floor(top - 0.6 * sp)), yb = Math.min(h - 1, Math.ceil(bot + 0.6 * sp));
+  for (let y = ya; y <= yb; y++) {
+    if (isLine[y]) continue;
+    for (let x = 0; x < w; x++) { const i = y * w + x; if (ink(i)) { seen[i] = 1; stack.push(i); } }
+  }
+  while (stack.length) {
+    const i = stack.pop();
+    const x = i % w, y = (i - x) / w;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      let nx = x + dx, ny = y + dy;
+      // step across staff-line rows vertically, never along them
+      while (dy && ny >= 0 && ny < h && isLine[ny]) ny += dy;
+      if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+      if (dx && isLine[ny]) continue;
+      const j = ny * w + nx;
+      if (!seen[j] && ink(j)) { seen[j] = 1; stack.push(j); }
+    }
+  }
+  const v = parseInt(color.slice(1), 16);
+  const r = (v >> 16) & 255, g = (v >> 8) & 255, b = v & 255;
+  for (let i = 0; i < w * h; i++) {
+    const p = i * 4;
+    if (seen[i]) { d[p] = r; d[p + 1] = g; d[p + 2] = b; } else d[p + 3] = 0;
+  }
+  hc.putImageData(img, 0, 0);
 }
