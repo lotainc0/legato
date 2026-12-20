@@ -13,7 +13,7 @@ Updated 2026-12-19 (v1.1.0).
 ## Done (v1.1.0)
 - Even bar spacing (default): each bar is re-spaced so its width matches its length in time, by stretching or squeezing only empty columns; notes are never resized and text is protected. On Caravan the scroll speed is exactly constant (min = max = 130 pt/s, measured every frame), versus a 6x swing with printed spacing, and every barline still lands on its downbeat (error 0.0000 pt). "As printed" remains as an option.
 - Current-note highlight (default on): the note under the playhead is recoloured with a soft glow. Gold by default, 5 more pinned colours, any custom colour via +, saved custom colours (right-click to remove).
-- Update check: on launch the app asks GitHub for the latest release of `package.json` → `legato.updateRepo` and shows a download banner. Disabled until a repo is set (currently empty).
+- Update check: on launch the app asks GitHub for the latest release of `package.json` → `legato.updateRepo` and shows a download banner. Repo: github.com/lotainc0/legato (public), release v1.1.0 published with the .dmg and .zip. Verified: the packaged app reads the release (up to date at 1.1.0), and a build faked as 1.0.0 shows the "Legato 1.1.0 is ready" banner.
 
 ## Not verified
 - Scores with several staves per system (piano, ensemble), scanned PDFs, and repeats/D.S. (repeats are not unrolled: the strip plays the page in written order).
@@ -26,4 +26,4 @@ Updated 2026-12-19 (v1.1.0).
 
 ## Waiting on owner
 - Feedback from the owner's brother after a real Reel.
-- Updates: whether to create a public GitHub repo for releases (needed for the update banner), and whether to buy an Apple Developer ID ($99/yr) for silent auto-updates and no Gatekeeper warning.
+- Whether to buy an Apple Developer ID ($99/yr) for silent auto-updates and no Gatekeeper warning.
